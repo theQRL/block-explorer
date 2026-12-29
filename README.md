@@ -55,9 +55,10 @@ npm run lint
 npm run build:css
 meteor build ../block-explorer-build --directory --server-only
 node .github/scripts/prepare-meteor-bundle.cjs ../block-explorer-build/bundle/programs/server
+repo_dir=$PWD
 (cd ../block-explorer-build/bundle/programs/server && \
   npm install --omit=dev --ignore-scripts && \
-  patch -d node_modules/@mapbox/node-pre-gyp -p1 < ../../../block-explorer/.github/patches/node-pre-gyp-tar8.patch && \
+  (cd node_modules/@mapbox/node-pre-gyp && git apply "$repo_dir/.github/patches/node-pre-gyp-tar8.patch") && \
   npm rebuild --omit=dev && node npm-rebuild.js && npm audit --omit=dev)
 npm exec --prefix tests/smoke -- playwright install --with-deps chromium
 npm test --prefix tests/smoke
