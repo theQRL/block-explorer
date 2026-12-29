@@ -107,4 +107,10 @@ export const MINING_POOLS = [
     link: 'https://qrl.volt-mine.com',
     name: 'qrl.volt-mine.com',
   },
+  {
+    address: 'Q010600e3c8e3a8b84646d2513363b0d8d1322f8f979a06e0b49edbac47ec508b316b21c371465c',
+    email: 'support@qrldaily.com',
+    link: 'https://qrldaily.com',
+    name: 'QRL Daily',
+  },
 ]
