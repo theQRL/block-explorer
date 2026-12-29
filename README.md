@@ -89,7 +89,8 @@ the framework release; CI explicitly installs the release in `.meteor/release`.
 
 After `meteor build`, run the bundle preparation command above before installing
 server dependencies. Meteor 3.6 generates separate bootstrap pins for Underscore
-1.13.7 and Node-gyp 10.2.0, including vulnerable Tar dependencies. The preparation
-script updates them to 1.13.8 and 13.1.0 respectively; CI audits and browser-tests
-the resulting production bundle. The script rejects unfamiliar pins to avoid
+1.13.7, Node-gyp 10.2.0, and Semver 7.6.3, including vulnerable Tar dependencies.
+The preparation script updates them to 1.13.8, 13.1.0, and 7.8.6 respectively,
+and overrides Tar to 8.2.3. CI audits and browser-tests the resulting production
+bundle. The script rejects unfamiliar pins to avoid
 silently downgrading a future Meteor release.
