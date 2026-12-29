@@ -55,7 +55,11 @@ npm run lint
 npm run build:css
 meteor build ../block-explorer-build --directory --server-only
 node .github/scripts/prepare-meteor-bundle.cjs ../block-explorer-build/bundle/programs/server
-(cd ../block-explorer-build/bundle/programs/server && npm install --omit=dev && npm audit --omit=dev)
+repo_dir=$PWD
+(cd ../block-explorer-build/bundle/programs/server && \
+  npm install --omit=dev --ignore-scripts && \
+  (cd node_modules/@mapbox/node-pre-gyp && git apply "$repo_dir/.github/patches/node-pre-gyp-tar8.patch") && \
+  npm rebuild --omit=dev && node npm-rebuild.js && npm audit --omit=dev)
 npm exec --prefix tests/smoke -- playwright install --with-deps chromium
 npm test --prefix tests/smoke
 actionlint
@@ -89,7 +93,9 @@ the framework release; CI explicitly installs the release in `.meteor/release`.
 
 After `meteor build`, run the bundle preparation command above before installing
 server dependencies. Meteor 3.6 generates separate bootstrap pins for Underscore
-1.13.7 and Node-gyp 10.2.0, including vulnerable Tar dependencies. The preparation
-script updates them to 1.13.8 and 13.1.0 respectively; CI audits and browser-tests
-the resulting production bundle. The script rejects unfamiliar pins to avoid
+1.13.7, Node-gyp 10.2.0, and Semver 7.6.3, including vulnerable Tar dependencies.
+The preparation script updates them to 1.13.8, 13.2.0, and 7.8.6 respectively,
+and overrides Tar to 8.2.3. The bundle install patches node-pre-gyp's extraction
+path for Tar 8 before rebuilding native packages. CI audits and browser-tests the
+resulting production bundle. The script rejects unfamiliar pins to avoid
 silently downgrading a future Meteor release.

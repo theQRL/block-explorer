@@ -24,6 +24,7 @@ import {
 } from '../both/index.js'
 
 const PROTO_PATH = Assets.absoluteFilePath('qrlbase.proto').split('qrlbase.proto')[0]
+const NODE_CONNECTION_TIMEOUT_MS = 10000
 console.log(`Using local folder ${PROTO_PATH} for Proto files`)
 
 // Determine gRPC credentials based on configuration.
@@ -253,25 +254,25 @@ Meteor.setInterval(() => {
 let API_NODES = [
   {
     id: 'testnet-1',
-    address: 'testnet-1.automated.theqrl.org:19009',
+    address: 'testnet-1.automated.theqrl.org:29009',
     state: false,
     height: 0,
   },
   {
     id: 'testnet-2',
-    address: 'testnet-2.automated.theqrl.org:19009',
+    address: 'testnet-2.automated.theqrl.org:29009',
     state: false,
     height: 0,
   },
   {
     id: 'testnet-3',
-    address: 'testnet-3.automated.theqrl.org:19009',
+    address: 'testnet-3.automated.theqrl.org:29009',
     state: false,
     height: 0,
   },
   {
     id: 'testnet-4',
-    address: 'testnet-4.automated.theqrl.org:19009',
+    address: 'testnet-4.automated.theqrl.org:29009',
     state: false,
     height: 0,
   },
@@ -332,7 +333,7 @@ const loadGrpcClient = (endpoint, callback) => {
         endpoint,
         credentials,
       )
-      client.getNodeInfo({}, (err, res) => {
+      client.getNodeInfo({}, { deadline: new Date(Date.now() + NODE_CONNECTION_TIMEOUT_MS) }, (err, res) => {
         if (err) {
           console.log(`Error fetching qrl.proto from ${endpoint}:`, err.message || err)
           callback(err, null)
@@ -412,24 +413,30 @@ const connectToNode = (endpoint, callback) => {
     // There is already a gRPC object for this server stored.
     // Attempt to connect to it.
     try {
-      qrlClient[endpoint].getNodeState({}, (err, response) => {
+      qrlClient[endpoint].getNodeState({}, { deadline: new Date(Date.now() + NODE_CONNECTION_TIMEOUT_MS) }, (err, response) => {
         if (err) {
           console.log('Error fetching node state for ', endpoint)
           // If it errors, we're going to remove the object and attempt to connect again.
           delete qrlClient[endpoint]
           console.log('Attempting re-connection to ', endpoint)
-          loadGrpcClient(endpoint, (loadErr, loadResponse) => {
+          loadGrpcClient(endpoint, (loadErr) => {
             if (loadErr) {
               console.log(`Failed to re-connect to node ${endpoint}`)
               const myError = errorCallback(
-                err,
+                loadErr,
                 'Cannot connect to remote node',
                 '**ERROR/connection** ',
               )
               callback(myError, null)
             } else {
               console.log(`Connected to ${endpoint}`)
-              callback(null, loadResponse)
+              qrlClient[endpoint].getNodeState({}, { deadline: new Date(Date.now() + NODE_CONNECTION_TIMEOUT_MS) }, (stateErr, stateResponse) => {
+                if (stateErr) {
+                  callback(errorCallback(stateErr, 'Cannot connect to remote node', '**ERROR/connection** '), null)
+                } else {
+                  callback(null, stateResponse)
+                }
+              })
             }
           })
         } else {
@@ -460,11 +467,11 @@ const connectToNode = (endpoint, callback) => {
         callback(myError, null)
       } else {
         console.log(`Connected to ${endpoint}`)
-        qrlClient[endpoint].getNodeState({}, (errState, response) => {
+        qrlClient[endpoint].getNodeState({}, { deadline: new Date(Date.now() + NODE_CONNECTION_TIMEOUT_MS) }, (errState, response) => {
           if (errState) {
             console.log(`Failed to query node state ${endpoint}`)
             const myError = errorCallback(
-              err,
+              errState,
               'Cannot connect to remote node',
               '**ERROR/connection** ',
             )
@@ -904,11 +911,11 @@ const getOTSAsync = (request) => new Promise((resolve, reject) => {
 const getFullAddressState = (request, callback) => {
   try {
     qrlApi('GetAddressState', request, (error, response) => {
-      if (error) {
+      if (error || !response || !response.state) {
         const myError = errorCallback(
-          error,
-          'Cannot access API/GetOptimizedAddressState',
-          '**ERROR/getAddressState** ',
+          error || 'Missing address state',
+          'Cannot access API/GetAddressState',
+          '**ERROR/GetAddressState**',
         )
         callback(myError, null)
       } else {
