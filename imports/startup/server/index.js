@@ -419,18 +419,24 @@ const connectToNode = (endpoint, callback) => {
           // If it errors, we're going to remove the object and attempt to connect again.
           delete qrlClient[endpoint]
           console.log('Attempting re-connection to ', endpoint)
-          loadGrpcClient(endpoint, (loadErr, loadResponse) => {
+          loadGrpcClient(endpoint, (loadErr) => {
             if (loadErr) {
               console.log(`Failed to re-connect to node ${endpoint}`)
               const myError = errorCallback(
-                err,
+                loadErr,
                 'Cannot connect to remote node',
                 '**ERROR/connection** ',
               )
               callback(myError, null)
             } else {
               console.log(`Connected to ${endpoint}`)
-              callback(null, loadResponse)
+              qrlClient[endpoint].getNodeState({}, { deadline: new Date(Date.now() + NODE_CONNECTION_TIMEOUT_MS) }, (stateErr, stateResponse) => {
+                if (stateErr) {
+                  callback(errorCallback(stateErr, 'Cannot connect to remote node', '**ERROR/connection** '), null)
+                } else {
+                  callback(null, stateResponse)
+                }
+              })
             }
           })
         } else {
@@ -465,7 +471,7 @@ const connectToNode = (endpoint, callback) => {
           if (errState) {
             console.log(`Failed to query node state ${endpoint}`)
             const myError = errorCallback(
-              err,
+              errState,
               'Cannot connect to remote node',
               '**ERROR/connection** ',
             )

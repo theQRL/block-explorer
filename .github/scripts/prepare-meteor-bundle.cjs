@@ -11,7 +11,7 @@ if (pkg.name !== 'meteor-dev-bundle') throw new Error('Expected a Meteor server 
 
 const updates = {
   // Node-gyp 13 supports Node 26 and replaces the vulnerable Tar 6 toolchain.
-  'node-gyp': { previous: '10.2.0', version: '13.1.0' },
+  'node-gyp': { previous: '10.2.0', version: '13.2.0' },
   semver: { previous: '7.6.3', version: '7.8.6' },
   underscore: { previous: '1.13.7', version: '1.13.8' },
 };
